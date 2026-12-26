@@ -89,8 +89,15 @@ found:
   p->state = EMBRYO;
   p->pid = nextpid++;
 
+  // for send/recv ipc
   p->message_count = 0;
   p->oldest_message_idx = 0;
+
+  // for sched policy
+  p->sched_policy = -1;
+  p->deadline = 0;
+  p->exec_time = 0;
+  p->elapsed_time = 0;
 
   release(&ptable.lock);
 
@@ -557,6 +564,21 @@ sys_ps(void)
 
 
 
+// helper function, also assumes ptable lock is held
+static struct proc* findproc(int pid){
+  struct proc* p;
+
+  for(p=ptable.proc; p < &ptable.proc[NPROC]; p++){
+    if( p -> pid ==  pid ){
+      if( p->state == ZOMBIE || p-> state == UNUSED || p->state == EMBRYO )
+        return 0;
+      return p;
+    }
+  }
+  return 0;
+  // using 0 as 0 used as pointer is same as NULL
+}
+
 
 // for send and recv 
 int
@@ -630,5 +652,85 @@ sys_recv(void)
 
   release(&ptable.lock);
 
+  return 0;
+}
+
+
+// following 3 funcs set execution time, dealine, and scheduling policy
+int
+sys_exec_time(void)
+{
+  int pid, value;
+  struct proc *p;
+
+  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
+    return -22;
+  if( value < 1 )
+    return -1;
+
+  acquire(&ptable.lock);
+
+  p = findproc(pid);
+  if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  
+  p->exec_time = value;
+  
+  release(&ptable.lock);
+  return 0;
+}
+
+
+int
+sys_deadline(void)
+{
+  int pid, value;
+  struct proc *p;
+
+  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
+    return -22;
+  if( value < 1 )
+    return -1;
+
+  acquire(&ptable.lock);
+
+  p = findproc(pid);
+  if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  
+  p->deadline = value;
+  
+  release(&ptable.lock);
+  return 0;
+}
+
+
+int
+sys_sched_policy(void)
+{
+  int pid, value;
+  struct proc *p;
+
+  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
+    return -22;
+  if( value != 0 || value != 1 )
+    return -22;
+
+  acquire(&ptable.lock);
+
+  p = findproc(pid);
+  if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  
+  p->sched_policy = value;
+  p->elapsed_time = 0;
+  
+  release(&ptable.lock);
   return 0;
 }

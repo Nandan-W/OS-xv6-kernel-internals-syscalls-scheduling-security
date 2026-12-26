@@ -50,9 +50,18 @@ struct proc {
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
 
+  // for sys_send and sys_recv
   char message_array[MSSGCOUNT][MSSGSIZE];
   int message_count;
   int oldest_message_idx;
+
+
+  // for scheduling
+  int sched_policy ;
+  int exec_time ;
+  int elapsed_time;
+  int deadline ;
+
 };
 
 // Process memory is laid out contiguously, low addresses first:

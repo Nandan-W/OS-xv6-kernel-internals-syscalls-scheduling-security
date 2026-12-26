@@ -109,6 +109,9 @@ extern int sys_ps(void);
 extern int sys_print_count(void);
 extern int sys_send(void);
 extern int sys_recv(void);
+extern int sys_exec_time(void);
+extern int sys_deadline(void);
+extern int sys_sched_policy(void);
 
 static int (*syscalls[NSYSCALLS])(void) = {
   // changed syscalls[] to syscalls[NSYSCALLS] so that a wrong value of NSYSCALLS raises error instead of mem corruption 
@@ -139,6 +142,9 @@ static int (*syscalls[NSYSCALLS])(void) = {
 [SYS_print_count] sys_print_count,
 [SYS_send]    sys_send,
 [SYS_recv]    sys_recv,
+[SYS_exec_time] sys_exec_time,
+[SYS_deadline]  sys_deadline,
+[SYS_sched_policy]  sys_sched_policy, 
 };
 
 

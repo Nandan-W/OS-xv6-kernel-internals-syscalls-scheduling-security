@@ -26,4 +26,7 @@
 #define SYS_print_count 25
 #define SYS_send   26
 #define SYS_recv   27
-#define NSYSCALLS  28
+#define SYS_deadline 28
+#define SYS_sched_policy 29
+#define SYS_exec_time 30
+#define NSYSCALLS  31

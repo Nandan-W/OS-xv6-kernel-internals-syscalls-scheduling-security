@@ -321,6 +321,23 @@ wait(void)
   }
 }
 
+
+
+//  schudeluer helper func for EDF(earliest deadline first) scheduling
+// the func assumes the ptable lock is held before it is called
+static struct proc* pick_edf(void)
+{
+  struct proc* best_p = 0, *p;
+  for(p=ptable.proc; p < &ptable.proc[NPROC]; p++){
+    if(p->state != RUNNABLE || p-> sched_policy == -1 )
+      continue;
+    if( best_p == 0 || (best_p -> abs_deadline > p ->abs_deadline) || (best_p->abs_deadline == p->abs_deadline && p->pid < best_p->pid) )
+      best_p = p;
+  }
+  return best_p;
+}
+
+
 //PAGEBREAK: 42
 // Per-CPU process scheduler.
 // Each CPU calls scheduler() after setting itself up.
@@ -329,10 +346,33 @@ wait(void)
 //  - swtch to start running that process
 //  - eventually that process transfers control
 //      via swtch back to the scheduler.
+
+
+// made this helper func covering the initial running of proc into a modular version
+static void 
+run_proc(struct cpu *c, struct proc *p)
+{ 
+  // this below code was in scheduler's loop outside if 
+
+  // Switch to chosen process.  It is the process's job
+  // to release ptable.lock and then reacquire it
+  // before jumping back to us.
+  c->proc = p;
+  switchuvm(p);
+  p->state = RUNNING;
+
+  swtch(&(c->scheduler), p->context);
+  switchkvm();
+
+  // Process is done running for now.
+  // It should have changed its p->state before coming back.
+  c->proc = 0;
+}
+
 void
 scheduler(void)
 {
-  struct proc *p;
+  struct proc *p,*q;
   struct cpu *c = mycpu();
   c->proc = 0;
   
@@ -343,22 +383,16 @@ scheduler(void)
     // Loop over process table looking for process to run.
     acquire(&ptable.lock);
     for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+
+      // modifying scheduler to pick the best EDF process first
+      while( ( q = pick_edf() ) != 0){
+        run_proc(c,q);
+      }
       if(p->state != RUNNABLE)
         continue;
 
-      // Switch to chosen process.  It is the process's job
-      // to release ptable.lock and then reacquire it
-      // before jumping back to us.
-      c->proc = p;
-      switchuvm(p);
-      p->state = RUNNING;
-
-      swtch(&(c->scheduler), p->context);
-      switchkvm();
-
-      // Process is done running for now.
-      // It should have changed its p->state before coming back.
-      c->proc = 0;
+      run_proc(c,p);
+      // processes which arent real-time should run in normal round robin 
     }
     release(&ptable.lock);
 
@@ -718,7 +752,7 @@ sys_deadline(void)
   }
   
   p->deadline = value;
-  
+   
   release(&ptable.lock);
   return 0;
 }
@@ -727,13 +761,17 @@ sys_deadline(void)
 int
 sys_sched_policy(void)
 {
-  int pid, value,total;
+  int pid, value,total,now;
   struct proc *p , *q;
 
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
   if( value != 0 && value != 1 )
     return -22;
+
+  acquire(&tickslock);
+  now = ticks;
+  release(&tickslock);
 
   acquire(&ptable.lock);
 
@@ -769,6 +807,7 @@ sys_sched_policy(void)
     return -22;
   }
 
+  p-> abs_deadline = now + p->deadline; 
 
   p->sched_policy = value;
   p->elapsed_time = 0;

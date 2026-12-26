@@ -61,6 +61,7 @@ struct proc {
   int exec_time ;
   int elapsed_time;
   int deadline ;
+  int abs_deadline;
 
 };
 

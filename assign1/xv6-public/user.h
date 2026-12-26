@@ -26,6 +26,7 @@ int uptime(void);
 int toggle(void);
 int add(int,int);
 int ps(void);
+int print_count(void);
 
 // ulib.c
 int stat(const char*, struct stat*);

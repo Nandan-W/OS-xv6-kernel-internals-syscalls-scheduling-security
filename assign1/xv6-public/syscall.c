@@ -106,9 +106,10 @@ extern int sys_uptime(void);
 extern int sys_toggle(void);
 extern int sys_add(void);
 extern int sys_ps(void);
+extern int sys_print_count(void);
 
-
-static int (*syscalls[])(void) = {
+static int (*syscalls[NSYSCALLS])(void) = {
+  // changed syscalls[] to syscalls[NSYSCALLS] so that a wrong value of NSYSCALLS raises error instead of mem corruption 
 [SYS_fork]    sys_fork,
 [SYS_exit]    sys_exit,
 [SYS_wait]    sys_wait,
@@ -133,7 +134,14 @@ static int (*syscalls[])(void) = {
 [SYS_toggle]  sys_toggle,
 [SYS_add]     sys_add,
 [SYS_ps]      sys_ps,
+[SYS_print_count] sys_print_count,
 };
+
+
+extern int trace_state;
+int syscall_count[NSYSCALLS];
+
+
 
 void
 syscall(void)
@@ -143,6 +151,10 @@ syscall(void)
 
   num = curproc->tf->eax;
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+    if(trace_state){
+      __sync_fetch_and_add(&syscall_count[num],1);
+      // syscall_count[num]++;
+    }
     curproc->tf->eax = syscalls[num]();
   } else {
     cprintf("%d %s: unknown sys call %d\n",

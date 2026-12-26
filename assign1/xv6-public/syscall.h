@@ -23,3 +23,5 @@
 #define SYS_toggle 22
 #define SYS_add    23
 #define SYS_ps     24
+#define SYS_print_count 25
+#define NSYSCALLS 26

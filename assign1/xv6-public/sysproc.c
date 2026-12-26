@@ -153,6 +153,8 @@ static char *syscall_names[NSYSCALLS] = {
 [SYS_add]     "sys_add",
 [SYS_ps]      "sys_ps",
 [SYS_print_count] "sys_print_count",
+[SYS_send]    "sys_send",
+[SYS_recv]    "sys_recv",
 };
 
 int

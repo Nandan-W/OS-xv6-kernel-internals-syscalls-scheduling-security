@@ -107,6 +107,8 @@ extern int sys_toggle(void);
 extern int sys_add(void);
 extern int sys_ps(void);
 extern int sys_print_count(void);
+extern int sys_send(void);
+extern int sys_recv(void);
 
 static int (*syscalls[NSYSCALLS])(void) = {
   // changed syscalls[] to syscalls[NSYSCALLS] so that a wrong value of NSYSCALLS raises error instead of mem corruption 
@@ -135,6 +137,8 @@ static int (*syscalls[NSYSCALLS])(void) = {
 [SYS_add]     sys_add,
 [SYS_ps]      sys_ps,
 [SYS_print_count] sys_print_count,
+[SYS_send]    sys_send,
+[SYS_recv]    sys_recv,
 };
 
 

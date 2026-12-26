@@ -89,6 +89,9 @@ found:
   p->state = EMBRYO;
   p->pid = nextpid++;
 
+  p->message_count = 0;
+  p->oldest_message_idx = 0;
+
   release(&ptable.lock);
 
   // Allocate kernel stack.
@@ -550,4 +553,57 @@ sys_ps(void)
 	release(&ptable.lock);
 	
 	return 0;
+}
+
+
+
+
+// for send and recv 
+int
+sys_send(void)
+{
+  int sender_id, receiver_id, slot;
+  char *mssg;
+
+  if( argint(0,&sender_id) < 0 || argint(1,&receiver_id) < 0 || argptr(2,&mssg,MSSGSIZE) < 0 )
+    return -1;
+
+  if( sender_id != myproc()->pid)
+    return -1;
+
+  struct proc *p;
+
+  acquire(&ptable.lock);
+
+  for(p = ptable.proc; p < &ptable.proc[NPROC];p++){
+    if( p->pid == receiver_id ){
+      if( p-> state == UNUSED || p->state == EMBRYO || p->state == ZOMBIE){
+        release(&ptable.lock);
+        return -1;
+      }
+      if( p->message_count >= MSSGCOUNT ){
+        release(&ptable.lock);
+        return -1;
+      }
+      slot = (p->oldest_message_idx + p->message_count ) % MSSGCOUNT;
+      memmove(p->message_array[slot],mssg,MSSGSIZE);
+      p->message_count++;
+
+      wakeup1(&p -> message_count);
+
+      release(&ptable.lock);
+      return 0;
+    }
+  }
+
+  release(&ptable.lock);
+
+  return -1;
+}
+
+
+int
+sys_recv(void)
+{
+  return 0;
 }

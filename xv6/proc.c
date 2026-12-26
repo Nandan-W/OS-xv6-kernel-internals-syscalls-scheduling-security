@@ -666,7 +666,7 @@ sys_exec_time(void)
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
   if( value < 1 )
-    return -1;
+    return -22;
 
   acquire(&ptable.lock);
 
@@ -692,7 +692,7 @@ sys_deadline(void)
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
   if( value < 1 )
-    return -1;
+    return -22;
 
   acquire(&ptable.lock);
 
@@ -717,7 +717,7 @@ sys_sched_policy(void)
 
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
-  if( value != 0 || value != 1 )
+  if( value != 0 && value != 1 )
     return -22;
 
   acquire(&ptable.lock);

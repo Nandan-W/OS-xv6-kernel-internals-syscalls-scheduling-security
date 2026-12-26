@@ -185,6 +185,7 @@ UPROGS=\
 	_print_count\
 	_ipc_test\
 	_race_test\
+	_exec_test\
 	_sys_add_test\
 	_sys_ps_test
 fs.img: mkfs README $(UPROGS)

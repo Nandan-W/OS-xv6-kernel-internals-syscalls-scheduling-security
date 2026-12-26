@@ -665,13 +665,21 @@ sys_exec_time(void)
 
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
-  if( value < 1 )
+  if( value < 1 || value > 20000 )
     return -22;
+  
 
   acquire(&ptable.lock);
 
   p = findproc(pid);
   if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  if( p->sched_policy != -1 ){
+    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
+    // invalid value in second time it doesnt pass through and upate w the invalid value
+    // without this both valid or invalid values pass without check the second time 
     release(&ptable.lock);
     return -22;
   }
@@ -701,6 +709,13 @@ sys_deadline(void)
     release(&ptable.lock);
     return -22;
   }
+  if( p->sched_policy != -1 ){
+    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
+    // invalid value in second time it doesnt pass through and upate w the invalid value
+    // without this both valid or invalid values pass without check the second time 
+    release(&ptable.lock);
+    return -22;
+  }
   
   p->deadline = value;
   
@@ -712,8 +727,8 @@ sys_deadline(void)
 int
 sys_sched_policy(void)
 {
-  int pid, value;
-  struct proc *p;
+  int pid, value,total;
+  struct proc *p , *q;
 
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
     return -22;
@@ -727,7 +742,34 @@ sys_sched_policy(void)
     release(&ptable.lock);
     return -22;
   }
-  
+  if( p->exec_time == 0  || p->deadline == 0){
+    release(&ptable.lock);
+    return -22;
+  }
+  if( p->sched_policy != -1 ){
+    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
+    // invalid value in second time it doesnt pass through and upate w the invalid value
+    // without this both valid or invalid values pass without check the second time 
+    release(&ptable.lock);
+    return -22;
+  }
+
+  total = (p-> exec_time * 100000) / p->deadline;
+  // adding p's share to total, where share is the fraction (exec_time/dedline) of cpu the process needs
+  // multiplied by 100000 before to escape floating point
+  for(q=ptable.proc; q<&ptable.proc[NPROC];q++){
+    if( q == p || q->state == UNUSED || q->state == ZOMBIE || q->sched_policy == -1 ){
+      continue;
+    }
+    total += (q -> exec_time * 100000) /q->deadline;
+
+  }
+  if( total > 100000 ){
+    release(&ptable.lock);
+    return -22;
+  }
+
+
   p->sched_policy = value;
   p->elapsed_time = 0;
   

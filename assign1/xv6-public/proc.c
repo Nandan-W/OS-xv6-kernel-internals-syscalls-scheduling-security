@@ -605,5 +605,30 @@ sys_send(void)
 int
 sys_recv(void)
 {
+  char *mssg;
+  struct proc *p = myproc();
+  int oldest_slot;
+
+  if( argptr(0,&mssg,MSSGSIZE) < 0 )
+    return -1;
+
+  acquire(&ptable.lock);
+
+  oldest_slot = p ->oldest_message_idx;
+
+  while( p ->message_count == 0 ){
+    if( p-> killed){
+      release(&ptable.lock);
+      return -1;
+    }
+    sleep(&p->message_count,&ptable.lock);
+    
+  }
+  memmove(mssg,p->message_array[oldest_slot],MSSGSIZE);
+  p->oldest_message_idx = (oldest_slot + 1 ) % MSSGCOUNT;
+  p-> message_count--;
+
+  release(&ptable.lock);
+
   return 0;
 }

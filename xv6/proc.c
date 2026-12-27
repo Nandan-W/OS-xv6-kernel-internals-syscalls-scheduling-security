@@ -618,6 +618,18 @@ static struct proc* findproc(int pid){
   // using 0 as 0 used as pointer is same as NULL
 }
 
+static int share(struct proc *p , int policy){
+  if( policy == 0 ){
+    return ( (p->exec_time * 100000)/ p->deadline);
+  }
+  else{
+    return ( p->exec_time * p->rate *1000);
+  }
+}
+
+// index = number of processes;  69314 if n > 10
+static int rm_limit[] = { 0, 100000, 82842, 77976, 75682, 74349,
+                          73477, 72862, 72406, 72053, 71773 };
 
 // for send and recv 
 int
@@ -763,10 +775,48 @@ sys_deadline(void)
 }
 
 
+
+
+// rate monotonic scheduling, sys_rate will be similar to sys_deadline but with few changes like range, so im just copy pasting tht func
+int
+sys_rate(void)
+{
+  int pid, value;
+  struct proc *p;
+
+  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
+  return -22;
+if( value < 1 || value > 30)
+return -22;
+
+  acquire(&ptable.lock);
+  
+  p = findproc(pid);
+  if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  if( p->sched_policy != -1 ){
+    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
+    // invalid value in second time it doesnt pass through and upate w the invalid value
+    // without this both valid or invalid values pass without check the second time 
+    release(&ptable.lock);
+    return -22;
+  }
+  
+  p->rate = value;
+  
+  release(&ptable.lock);
+  return 0;
+}
+
+
+
+
 int
 sys_sched_policy(void)
 {
-  int pid, value,total,now;
+  int pid, value,total,now,n=1;
   struct proc *p , *q;
 
   if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
@@ -785,7 +835,7 @@ sys_sched_policy(void)
     release(&ptable.lock);
     return -22;
   }
-  if( p->exec_time == 0  || p->deadline == 0){
+  if( p->exec_time == 0  || (value == 0 && p->deadline == 0) || (value == 1 && p->rate== 0 )){
     release(&ptable.lock);
     return -22;
   }
@@ -797,61 +847,43 @@ sys_sched_policy(void)
     return -22;
   }
 
-  total = (p-> exec_time * 100000) / p->deadline;
+  total = share(p,value);
   // adding p's share to total, where share is the fraction (exec_time/dedline) of cpu the process needs
   // multiplied by 100000 before to escape floating point
   for(q=ptable.proc; q<&ptable.proc[NPROC];q++){
     if( q == p || q->state == UNUSED || q->state == ZOMBIE || q->sched_policy == -1 ){
       continue;
     }
-    total += (q -> exec_time * 100000) /q->deadline;
-
+    if(q->sched_policy != value ){
+      release(&ptable.lock);
+      return -22;
+    }
+    total += share(q,q->sched_policy);
+    n++;
   }
-  if( total > 100000 ){
+
+  if( value == 0 && total > 100000 ){
+    release(&ptable.lock);
+    return -22;
+  }
+  else if( value == 1 && ( (n <= 10 && rm_limit[n] < total) || (n > 10 && total > 69314) ) ){
     release(&ptable.lock);
     return -22;
   }
 
-  p-> abs_deadline = now + p->deadline; 
+  if( value == 0 )
+    p-> abs_deadline = now + p->deadline; 
+  else if( value == 1 ){
+    p->weight = ( ( 30 - p->rate )*3 + 28 ) / 29;
+    if( p->weight < 1 )
+      p->weight = 1;
+  }
 
   p->sched_policy = value;
   p->elapsed_time = 0;
+
   
   release(&ptable.lock);
   return 0;
 }
 
-
-
-// rate monotonic scheduling, sys_rate will be similar to sys_deadline but with few changes like range, so im just copy pasting tht func
-int
-sys_rate(void)
-{
-  int pid, value;
-  struct proc *p;
-
-  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
-    return -22;
-  if( value < 1 || value > 30)
-    return -22;
-
-  acquire(&ptable.lock);
-
-  p = findproc(pid);
-  if(!p){
-    release(&ptable.lock);
-    return -22;
-  }
-  if( p->sched_policy != -1 ){
-    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
-    // invalid value in second time it doesnt pass through and upate w the invalid value
-    // without this both valid or invalid values pass without check the second time 
-    release(&ptable.lock);
-    return -22;
-  }
-  
-  p->rate = value;
-   
-  release(&ptable.lock);
-  return 0;
-}

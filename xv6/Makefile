@@ -184,6 +184,7 @@ UPROGS=\
 	_user_toggle\
 	_print_count\
 	_edf_test\
+	_sched_check\
 	_ipc_test\
 	_race_test\
 	_exec_test\

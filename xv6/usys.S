@@ -39,3 +39,4 @@ SYSCALL(exec_time)
 SYSCALL(deadline)
 SYSCALL(sched_policy)
 SYSCALL(rate)
+SYSCALL(send_multi);

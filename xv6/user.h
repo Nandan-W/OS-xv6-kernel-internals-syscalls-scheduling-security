@@ -33,6 +33,7 @@ int exec_time(int,int);
 int deadline(int,int);
 int sched_policy(int,int);
 int rate(int,int);
+int send_multi(int,int [] , void *);
 
 // ulib.c
 int stat(const char*, struct stat*);

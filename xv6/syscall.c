@@ -113,6 +113,7 @@ extern int sys_exec_time(void);
 extern int sys_deadline(void);
 extern int sys_sched_policy(void);
 extern int sys_rate(void);
+extern int sys_send_multi(void);
 
 static int (*syscalls[NSYSCALLS])(void) = {
   // changed syscalls[] to syscalls[NSYSCALLS] so that a wrong value of NSYSCALLS raises error instead of mem corruption 
@@ -147,6 +148,7 @@ static int (*syscalls[NSYSCALLS])(void) = {
 [SYS_deadline]  sys_deadline,
 [SYS_sched_policy]  sys_sched_policy, 
 [SYS_rate]    sys_rate,
+[SYS_send_multi]  sys_send_multi,
 };
 
 

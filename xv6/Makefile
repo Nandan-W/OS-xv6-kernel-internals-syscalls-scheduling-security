@@ -191,6 +191,7 @@ UPROGS=\
 	_exec_test\
 	_dist_sum\
 	_time_test\
+	_mcast_test\
 	_sys_add_test\
 	_sys_ps_test
 fs.img: mkfs README arr $(UPROGS)

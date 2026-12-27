@@ -30,4 +30,5 @@
 #define SYS_sched_policy 29
 #define SYS_exec_time 30
 #define SYS_rate   31
-#define NSYSCALLS  32
+#define SYS_send_multi 32
+#define NSYSCALLS  33

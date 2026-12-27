@@ -664,12 +664,29 @@ static int share(struct proc *p , int policy){
 static int rm_limit[] = { 0, 100000, 82842, 77976, 75682, 74349,
                           73477, 72862, 72406, 72053, 71773 };
 
+
+
 // for send and recv 
+
+//helper func for send and send_multi
+// ptable.lock must be held, and the mailbox must have space
+static void
+putmsg(struct proc *p, char *mssg)
+{
+  int slot = (p->oldest_message_idx + p->message_count) % MSSGCOUNT;
+  memmove(p->message_array[slot], mssg, MSSGSIZE);
+  p->message_count++;
+  wakeup1(&p->message_count);
+}
+
+
+
 int
 sys_send(void)
 {
-  int sender_id, receiver_id, slot;
+  int sender_id, receiver_id;
   char *mssg;
+  struct proc *p;
 
   if( argint(0,&sender_id) < 0 || argint(1,&receiver_id) < 0 || argptr(2,&mssg,MSSGSIZE) < 0 )
     return -1;
@@ -677,7 +694,6 @@ sys_send(void)
   if( sender_id != myproc()->pid)
     return -1;
 
-  struct proc *p;
 
   acquire(&ptable.lock);
 
@@ -691,11 +707,7 @@ sys_send(void)
         release(&ptable.lock);
         return -1;
       }
-      slot = (p->oldest_message_idx + p->message_count ) % MSSGCOUNT;
-      memmove(p->message_array[slot],mssg,MSSGSIZE);
-      p->message_count++;
-
-      wakeup1(&p -> message_count);
+      putmsg(p,mssg);
 
       release(&ptable.lock);
       return 0;
@@ -705,6 +717,58 @@ sys_send(void)
   release(&ptable.lock);
 
   return -1;
+}
+
+
+// multicast
+int
+sys_send_multi(void){
+  char *mssg;
+  struct proc *p, *recs[MAXREC];
+  int sid, r_add, n,i,pid; 
+
+  if( argint(0,&sid) < 0 || argint(1,&r_add) < 0 || argptr(2,&mssg,MSSGSIZE) < 0 )
+    return -1;
+
+  if( sid!= myproc()->pid)
+    return -1;
+
+  acquire(&ptable.lock);
+
+  for(n=0;n<MAXREC;n++){
+    if( fetchint(r_add + n*4,&pid) < 0){
+      release(&ptable.lock);
+      return -1;
+    }
+    if( pid == 0 ){
+      break;
+    }
+    p = findproc(pid);
+    if( p == 0 || ((p->message_count) >= MSSGCOUNT )){
+      release(&ptable.lock);
+      return -1;
+    }
+    recs[n] = p;
+    for(i=0;i<n;i++){
+      if((recs[n]->pid) == (recs[i]->pid) ){
+        release(&ptable.lock);
+        return -1;
+      }
+    }
+  }
+
+  if( n == 0 ){
+    release(&ptable.lock);
+    return-1;
+  }
+
+  for(i=0;i<n;i++){
+    putmsg(recs[i],mssg);
+  }
+
+  release(&ptable.lock);
+  
+  return 0;
 }
 
 

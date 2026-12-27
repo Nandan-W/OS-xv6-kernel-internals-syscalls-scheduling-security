@@ -158,6 +158,7 @@ static char *syscall_names[NSYSCALLS] = {
 [SYS_exec_time] "sys_exec_time",
 [SYS_deadline]  "sys_deadline",
 [SYS_sched_policy]  "sys_sched_policy",
+[SYS_rate]    "sys_rate",
 };
 
 int

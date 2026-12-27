@@ -29,4 +29,5 @@
 #define SYS_deadline 28
 #define SYS_sched_policy 29
 #define SYS_exec_time 30
-#define NSYSCALLS  31
+#define SYS_rate   31
+#define NSYSCALLS  32

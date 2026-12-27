@@ -63,6 +63,10 @@ struct proc {
   int deadline ;
   int abs_deadline;
 
+  // for rate monotonic scheduling
+  int rate;
+  int weight;
+
 };
 
 // Process memory is laid out contiguously, low addresses first:

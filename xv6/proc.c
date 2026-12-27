@@ -99,6 +99,11 @@ found:
   p->exec_time = 0;
   p->elapsed_time = 0;
 
+
+  // for rate monotonic scheduling 
+  p->rate = 0;
+  p->weight = 0;
+
   release(&ptable.lock);
 
   // Allocate kernel stack.
@@ -812,6 +817,41 @@ sys_sched_policy(void)
   p->sched_policy = value;
   p->elapsed_time = 0;
   
+  release(&ptable.lock);
+  return 0;
+}
+
+
+
+// rate monotonic scheduling, sys_rate will be similar to sys_deadline but with few changes like range, so im just copy pasting tht func
+int
+sys_rate(void)
+{
+  int pid, value;
+  struct proc *p;
+
+  if( argint(0,&pid) < 0 || argint(1,&value) < 0 )
+    return -22;
+  if( value < 1 || value > 30)
+    return -22;
+
+  acquire(&ptable.lock);
+
+  p = findproc(pid);
+  if(!p){
+    release(&ptable.lock);
+    return -22;
+  }
+  if( p->sched_policy != -1 ){
+    // adding this so tht if a process calls this func 2 times and is accepted w valid value first time but has
+    // invalid value in second time it doesnt pass through and upate w the invalid value
+    // without this both valid or invalid values pass without check the second time 
+    release(&ptable.lock);
+    return -22;
+  }
+  
+  p->rate = value;
+   
   release(&ptable.lock);
   return 0;
 }

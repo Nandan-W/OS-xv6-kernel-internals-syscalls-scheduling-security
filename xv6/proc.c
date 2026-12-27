@@ -328,20 +328,47 @@ wait(void)
 
 
 
-//  schudeluer helper func for EDF(earliest deadline first) scheduling
-// the func assumes the ptable lock is held before it is called
-static struct proc* pick_edf(void)
+// //  schudeluer helper func for EDF(earliest deadline first) scheduling
+// // the func assumes the ptable lock is held before it is called
+// static struct proc* pick_edf(void)
+// {
+//   struct proc* best_p = 0, *p;
+//   for(p=ptable.proc; p < &ptable.proc[NPROC]; p++){
+//     if(p->state != RUNNABLE || p-> sched_policy == -1 )
+//       continue;
+//     if( best_p == 0 || (best_p -> abs_deadline > p ->abs_deadline) || (best_p->abs_deadline == p->abs_deadline && p->pid < best_p->pid) )
+//       best_p = p;
+//   }
+//   return best_p;
+// }
+
+// scheduler helper func for RM( rate monontonic) scheduling
+// again the func assumes lock is held before it is called 
+static struct proc* pick_rt(void)
 {
   struct proc* best_p = 0, *p;
+  int a,b;
   for(p=ptable.proc; p < &ptable.proc[NPROC]; p++){
     if(p->state != RUNNABLE || p-> sched_policy == -1 )
       continue;
-    if( best_p == 0 || (best_p -> abs_deadline > p ->abs_deadline) || (best_p->abs_deadline == p->abs_deadline && p->pid < best_p->pid) )
+    if( best_p == 0){
       best_p = p;
+      continue;
+    }
+    if( (p->sched_policy) == 0){
+      b = best_p-> abs_deadline;
+      a = p->abs_deadline;
+    }
+    else{
+      a = p->weight;
+      b = best_p->weight;
+    }
+    if( a < b || (a == b && p->pid < best_p ->pid))
+      best_p = p;
+  
   }
   return best_p;
 }
-
 
 //PAGEBREAK: 42
 // Per-CPU process scheduler.
@@ -390,9 +417,15 @@ scheduler(void)
     for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
 
       // modifying scheduler to pick the best EDF process first
-      while( ( q = pick_edf() ) != 0){
+      // while( ( q = pick_edf() ) != 0){
+      //   run_proc(c,q);
+      // }
+
+      // new func in place of pick_edf, pick_rt checks for both edf and rm scheduling
+      while( ( q = pick_rt() )  != 0 ){
         run_proc(c,q);
       }
+
       if(p->state != RUNNABLE)
         continue;
 

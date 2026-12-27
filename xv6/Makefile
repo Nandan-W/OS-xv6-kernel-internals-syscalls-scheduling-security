@@ -189,10 +189,12 @@ UPROGS=\
 	_ipc_test\
 	_race_test\
 	_exec_test\
+	_dist_sum\
+	_time_test\
 	_sys_add_test\
 	_sys_ps_test
-fs.img: mkfs README $(UPROGS)
-	./mkfs fs.img README $(UPROGS)
+fs.img: mkfs README arr $(UPROGS)
+	./mkfs fs.img README arr $(UPROGS)
 
 -include *.d
 

@@ -4,10 +4,10 @@
 int arr[1000];
 
 int main(int argc, char * argv[]){
-    int coordinator = getpid(),child_id;
+    int coordinator = getpid(),child_id, pids[8];
 
     int id=0,sum=0,plain_sum = 0, i, mssg_arr[2];
-
+    int mean , diff=0, d, total_diff=0,var;
     int fd;
     int n,k;
     int calculation_type;
@@ -52,6 +52,7 @@ int main(int argc, char * argv[]){
         exit();
     }
 
+    
     for(i=0;i<1000;i++){
         plain_sum += arr[i];
     }
@@ -63,14 +64,32 @@ int main(int argc, char * argv[]){
             id = i+1;
             break;
         }
+        else
+            pids[i] = child_id;
     }
+    pids[7] = 0; // 0 as id ends the list
 
     for(i=0;i<125;i++){
         sum += arr[id*125 + i];
     }
     mssg_arr[0] = sum;
+
     if(id != 0 ){
         send(getpid(),coordinator,mssg_arr);
+    
+        if( calculation_type == 1 ){
+        // need variance too 
+            recv(mssg_arr);
+            mean = mssg_arr[0];
+            // mean received is multiplied by 100
+
+            for(i=0;i<125;i++){
+                d = arr[id*125+i] * 100 - mean;
+                diff += d*d;
+            }
+            mssg_arr[0] = diff;
+            send(getpid(),coordinator,mssg_arr);
+        }
     }
     else{
         for(i=0;i<7;i++){
@@ -78,9 +97,40 @@ int main(int argc, char * argv[]){
             sum += mssg_arr[0];
         }
         printf(1,"sum of 1000 integers in file %s is %d\n", argv[2], sum);
+
+        if(calculation_type == 1){
+            // need variance too
+            mean = (sum *100)/ 1000;
+            mssg_arr[0] = mean;
+            printf(1,"mean of 100 integers in file %s is %d\n",argv[2],mean);
+            // send_multi(coordinator,pids,mssg_arr);
+            if( send_multi(coordinator,pids,mssg_arr) != 0 ){
+                printf(1,"multicast failed\n");
+                for(i=0;i<7;i++){
+                    kill(pids[i]);
+                    wait();
+                }
+                exit();
+            }
+
+            for(i=0;i<125;i++){
+                d = arr[i] * 100 - mean;
+                total_diff += d*d;
+            }
+
+            for(i=0;i<7;i++){
+                recv(mssg_arr);
+                total_diff += mssg_arr[0];
+            }
+            var = total_diff/ (1000*100); // 100 multiplied as we had mean and arr nums multiplied by 100 for var calculation
+            printf(1,"variance of 100 integers in file %s is %d.%d%d\n",argv[2],var/100,(var/10)%10, var%10);
+        }   
+
         for(i=0;i<7;i++)
             wait();
+        
     }
+
 
     // return 0;
     exit();
